@@ -4,6 +4,7 @@ on:
     paths:
       - 'library-lookup/**'
       - '.github/workflows/library-lookup-check.yml'
+      - '.github/workflows/library-lookup-deploy.yml'
 permissions:
   contents: read
 jobs:
