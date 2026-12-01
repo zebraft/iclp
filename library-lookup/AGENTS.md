@@ -9,3 +9,12 @@ The bridge's DEMO institution symbol, MAIN branch code, and placeholder hosts ar
 Run npm test in this directory and python scripts/check-public-source.py from the repository root. Regenerate build output with npm run build; do not commit dist or server/*-generated.mjs. Keep real configuration in ignored runtime settings.
 
 Use the repository-root README.md as the human overview; do not add a per-folder README. Put technical detail in code, tests or agent instructions.
+
+For the standalone public Worker, run the manually dispatched Deploy ICLP
+Library Lookup workflow from main. Use the library-lookup-production GitHub
+environment. Set its CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID,
+LIBRARY_PUBLIC_URL, LIBRARY_SYMBOL and LIBRARY_NAME variables. Provision
+OCLC_CLIENT_ID, OCLC_CLIENT_SECRET and RATE_HASH_SECRET as Worker runtime
+secrets. LIBRARY_PUBLIC_URL must identify the Worker assigned to this workflow.
+Keep production settings and credentials out of source. The workflow tests the
+public MCP endpoint and a live catalog lookup. Directory submission is separate.
