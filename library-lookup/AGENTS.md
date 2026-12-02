@@ -18,3 +18,8 @@ OCLC_CLIENT_ID, OCLC_CLIENT_SECRET and RATE_HASH_SECRET as Worker runtime
 secrets. LIBRARY_PUBLIC_URL must identify the Worker assigned to this workflow.
 Keep production settings and credentials out of source. The workflow tests the
 public MCP endpoint and a live catalog lookup. Directory submission is separate.
+
+Public information pages at /, /support, /privacy and /terms require runtime
+PUBLIC_PUBLISHER_NAME and PUBLIC_SUPPORT_EMAIL values. These pages are served
+only for RELEASE_CHANNEL=public; private landing pages stay unchanged. Keep
+privacy and retention statements aligned with cache, quota and logging behavior.

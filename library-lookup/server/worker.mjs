@@ -2,10 +2,12 @@ import {dispatch} from './rpc.mjs';
 import {UI_HTML} from './ui-generated.mjs';
 import {admit} from './quota.mjs';
 import {status as providerStatus} from './provider.mjs';
+import {publicInformation} from './public-pages.mjs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const json=(d,status=200)=>Response.json(d,{status,headers});
 export async function handle(req,env={},fetcher=fetch) {
  const url=new URL(req.url),path=url.pathname;
+ const information=publicInformation(req,env);if(information)return information;
  if(path==='/healthz')return json({ok:true,version:'0.2.0'});
  if(path==='/preview'&&env.ENABLE_PREVIEW==='true')return new Response(UI_HTML,{headers:{...headers,'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
  if(path==='/'){
