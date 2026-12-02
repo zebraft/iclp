@@ -4,7 +4,20 @@ import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
 import {validateIssue,validateResponse,publicReview,candidateSheetTitle} from '../lib/recommendations.mjs';
 const issue={issue:'pilot-03',researcher:'測試研究者 Test Researcher',recipient:'researcher@example.invalid',profileZh:'測試主題',profileEn:'Test topic',workbookUrl:'https://docs.google.com/spreadsheets/d/pilot/edit',books:Array.from({length:62},(_,i)=>({number:i+1,bookId:'book-'+i,title:'Book '+(i+1),isbn:'9780000000000',sheetRow:i+18}))};
+issue.books[0].researchAreas=[{zh:'康德倫理學',en:'Kantian ethics',fit:'direct'}];
 test('immutable issue numbering, unique IDs and safe links',()=>{assert.equal(validateIssue(issue).books.length,62);assert.throws(()=>validateIssue({...issue,books:[issue.books[1]]}));assert.throws(()=>validateIssue({...issue,books:[{...issue.books[0],sourceUrl:'javascript:alert(1)'}]}));});
+test('per-book bilingual topic labels survive storage and the public projection while staff rationale stays private',()=>{
+ const researchAreas=[{zh:'康德倫理學',en:'Kantian ethics',fit:'direct',staffOnly:'private'},{zh:'心性論',en:'Moral psychology',fit:'comparative'}];
+ const stored=validateIssue({...issue,books:[{...issue.books[0],reason:'Private rationale',researchAreas}]});
+ const labels=researchAreas.map(({zh,en,fit})=>({zh,en,fit}));
+ assert.deepEqual(stored.books[0].researchAreas,labels);
+ const exposed=publicReview('id',stored,null);
+ assert.deepEqual(exposed.books[0].researchAreas,labels);
+ for(const forbidden of ['Private rationale','private','profileZh','profileEn','recipient','staffOnly'])assert.equal(JSON.stringify(exposed).includes(forbidden),false);
+ const legacy={...issue,books:[{...issue.books[0],researchAreas:undefined}]};
+ assert.deepEqual(publicReview('id',legacy,null).books[0].researchAreas,[]);
+ for(const invalid of [[{zh:'中文',en:''}],[{zh:'主題',en:'topic',fit:'guessed'}],[{zh:'內部',en:'https://docs.google.com/private'}],[{zh:'信箱',en:'staff@example.invalid'}]])assert.throws(()=>validateIssue({...issue,books:[{...issue.books[0],researchAreas:invalid}]}));
+});
 test('explicit review, none and valid IDs required',()=>{const raw={reviewed:true,baseRevision:0,idempotencyKey:'retry-key',selectedBookIds:['book-0','book-61']};assert.deepEqual(validateResponse(raw,issue).selectedBooks.map(b=>b.number),[1,62]);assert.throws(()=>validateResponse({...raw,selectedBookIds:['unlisted']},issue));assert.throws(()=>validateResponse({...raw,reviewed:false},issue));assert.throws(()=>validateResponse({...raw,selectedBookIds:[]},issue));assert.equal(validateResponse({...raw,selectedBookIds:[],confirmNone:true},issue).confirmNone,true);assert.equal(validateResponse({...raw,selectedBookIds:issue.books.map(b=>b.bookId)},issue).selectedBooks.length,62);});
 test('Workers+D1 durable submission, retries, amendments and owner isolation',async()=>{
  const source=await readFile(new URL('../lib/recommendations.mjs',import.meta.url),'utf8');
@@ -17,7 +30,7 @@ test('Workers+D1 durable submission, retries, amendments and owner isolation',as
  try{
  const c=(await call({action:'create',owner:'librarian',issue})).body;assert.ok(c.id);assert.ok(c.token);
  assert.equal((await call({action:'read',id:c.id,token:'invalid'})).status,404);
- const read=(await call({action:'read',id:c.id,token:c.token})).body;assert.equal(read.latest,null);assert.equal(read.books.length,62);
+ const read=(await call({action:'read',id:c.id,token:c.token})).body;assert.equal(read.latest,null);assert.equal(read.books.length,62);assert.deepEqual(read.books[0].researchAreas,issue.books[0].researchAreas);
  const data={reviewed:true,baseRevision:0,idempotencyKey:'once',selectedBookIds:['book-0','book-61'],profileChange:'Also translation',feedback:'Useful'};
  const submit={action:'submit',id:c.id,token:c.token,actor:'researcher',data};
  const first=(await call(submit)).body;assert.equal(first.selectedCount,2);assert.equal(first.revision,1);
