@@ -2,18 +2,14 @@
 
 # ICLP library tools
 
-Tools for academic discovery and library acquisitions: actively suggest new books according to researchers’ interests and automatically process their selections.
+Search academic collections, suggest new books according to researchers’ interests, and process their selections.
 
 ## Applications
 
-- **[Library Lookup](library-lookup/):** search books and article candidates, check holdings and locations, compare bibliographies, and export selections.
-- **[Book recommendations](skills/buy-books/):** select relevant new books, collect researcher choices through email or a [personal checklist](checklist/), record recommendations for the buyer, and update research interests.
-- **[Staff administration](administration/):** manage the shared catalog connection, researcher responses, workbook delivery, and pending submissions.
+- **[Library Lookup](library-lookup/):** search WorldCat or a configured library; find holdings, shelving locations and call numbers. [Recorded demo](library-lookup/demo/recording.mp4).
+- **[Book buying](skills/buy-books/):** match new books to research interests, check holdings, collect choices by email or [checklist](checklist/), and prepare the buyer’s queue.
+- **[Staff administration](administration/):** manage the private catalog connection, responses and workbook delivery.
 
-## Tools used
+Uses OCLC, ChatGPT skills/MCP, Cloudflare Workers, Google Sheets/Apps Script and Gmail. Public server deployment and plugin-directory publication are separate steps.
 
-- **OCLC WorldCat Search API v2:** bibliographic searches and holdings checks.
-- **ChatGPT skills and MCP tools:** conversational discovery, selection, and reply processing.
-- **Google Sheets and Apps Script:** staff records, buyer queue, and selection synchronization.
-- **Gmail:** recommendation emails and replies.
-- **Web apps:** researcher checklists and private staff administration.
+Source templates contain no keys, researcher profiles or operational records. Credentials, deployment settings and personal service data stay private.

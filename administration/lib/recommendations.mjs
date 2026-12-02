@@ -3,6 +3,12 @@ export class ReviewError extends Error { constructor(message,status=400){super(m
 export const hashToken=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const plain=s=>typeof s==='string';
 const bounded=(s,n)=>plain(s)&&s.length<=n;
+export function normalizeResearchAreas(raw=[]){
+ if(!Array.isArray(raw)||raw.length>8)throw new ReviewError('研究領域標籤不符 / Invalid research-area labels');
+ return raw.map(a=>{if(!a||!bounded(a.zh,160)||!a.zh.trim()||!bounded(a.en,160)||!a.en.trim()||!['direct','comparative'].includes(a.fit||'direct'))throw new ReviewError('研究領域須含中英文及關聯類型 / Supply bilingual research areas and a valid fit');
+  if([a.zh,a.en].some(s=>/https?:\/\/|\S+@\S+\.\S+/i.test(s)))throw new ReviewError('研究領域標籤不得含內部連結或信箱 / Research-area labels must not contain links or email addresses');
+  return {zh:a.zh.trim(),en:a.en.trim(),fit:a.fit||'direct'};});
+}
 export function candidateSheetTitle(researcher){const title='AI candidates - '+researcher;if(title.length>100)throw new ReviewError('候選分頁名稱過長，請提供明確簡稱 / Candidate sheet name too long; use a clear short name');return title;}
 export function validateIssue(raw){
  if(!raw||!bounded(raw.issue,100)||!raw.issue||!bounded(raw.researcher,200)||!bounded(raw.recipient,254)||!/^\S+@\S+\.\S+$/.test(raw.recipient)||!bounded(raw.workbookUrl,500)||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+/.test(raw.workbookUrl)||!Array.isArray(raw.books)||!raw.books.length||raw.books.length>300)throw new ReviewError('薦購期別資料不完整 / Invalid issue');
@@ -11,7 +17,7 @@ export function validateIssue(raw){
  const books=raw.books.map((b,i)=>{if(!b||!bounded(b.bookId,100)||!b.bookId||ids.has(b.bookId)||b.number!==i+1||!bounded(b.title,1000)||!b.title)throw new ReviewError('書目編號不符 / Invalid book mapping');ids.add(b.bookId);
  for(const k of ['author','publisher','isbn','reason','listedDate'])if(b[k]!==undefined&&!bounded(b[k],3000))throw new ReviewError('書目資料不符 / Invalid bibliography');
  for(const k of ['sourceUrl','catalogUrl','googleUrl'])if(b[k]!==undefined&&(!bounded(b[k],3000)||!/^https:\/\//.test(b[k])))throw new ReviewError('連結格式不符 / Invalid link');
- return {number:b.number,bookId:b.bookId,title:b.title,author:b.author||'',publisher:b.publisher||'',isbn:b.isbn||'',reason:b.reason||'',listedDate:b.listedDate||'',sourceUrl:b.sourceUrl||'',catalogUrl:b.catalogUrl||'',googleUrl:b.googleUrl||'',sheetRow:b.sheetRow||null,holdings:'uncertain'};});
+ return {number:b.number,bookId:b.bookId,title:b.title,author:b.author||'',publisher:b.publisher||'',isbn:b.isbn||'',reason:b.reason||'',researchAreas:normalizeResearchAreas(b.researchAreas),listedDate:b.listedDate||'',sourceUrl:b.sourceUrl||'',catalogUrl:b.catalogUrl||'',googleUrl:b.googleUrl||'',sheetRow:b.sheetRow||null,holdings:'uncertain'};});
  const researcherSheet=raw.researcherSheet||candidateSheetTitle(raw.researcher);if(!bounded(researcherSheet,100)||!researcherSheet.startsWith('AI candidates - '))throw new ReviewError('候選分頁須明確標示 AI candidates / Label the source tab AI candidates');
  return {issue:raw.issue,researcher:raw.researcher,researcherSheet,recipient:raw.recipient,profileZh:raw.profileZh,profileEn:raw.profileEn,workbookUrl:raw.workbookUrl,books};
 }
@@ -29,6 +35,9 @@ async function authorized(db,id,token){
 // A personal checklist authorizes this issue only, never access to staff records.
 export function publicBook(book){
  const out={};for(const key of ['number','bookId','title','author','publisher','isbn','listedDate','holdings'])if(book[key]!==undefined)out[key]=book[key];
+ // Only the explicitly authored per-book labels are public. Never derive them
+ // from the private reason, complete profile, recipient or staff metadata.
+ out.researchAreas=normalizeResearchAreas(book.researchAreas);
  for(const key of ['sourceUrl','catalogUrl','googleUrl']){try{const url=new URL(book[key]);if(url.protocol!=='https:'||url.username||url.password||/^(?:docs|drive|sheets|script)\.google\.com$/.test(url.hostname)||url.hostname==='chatgpt.com'||url.hostname.endsWith('.chatgpt.site')||['key','token','access_token','auth'].some(k=>url.searchParams.has(k)))continue;out[key]=url.href;}catch{}}
  return out;
 }
