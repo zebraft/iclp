@@ -23,3 +23,7 @@ Public information pages at /, /support, /privacy and /terms require runtime
 PUBLIC_PUBLISHER_NAME and PUBLIC_SUPPORT_EMAIL values. These pages are served
 only for RELEASE_CHANNEL=public; private landing pages stay unchanged. Keep
 privacy and retention statements aligned with cache, quota and logging behavior.
+
+For OpenAI domain verification, set OPENAI_APPS_CHALLENGE in Worker runtime
+settings. The public release serves its exact value as plain text at
+/.well-known/openai-apps-challenge; keep the verification value out of Git.

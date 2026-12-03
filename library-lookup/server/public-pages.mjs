@@ -6,7 +6,15 @@ const section = (title, zh, en) => `<section><h2>${title}</h2>${pair(zh, en)}</s
 
 export function publicInformation(request, env) {
   const path = new URL(request.url).pathname;
-  if (env.RELEASE_CHANNEL !== 'public' || !paths.has(path)) return null;
+  if (env.RELEASE_CHANNEL !== 'public') return null;
+  if (path === '/.well-known/openai-apps-challenge') {
+    const headers = {'Content-Type':'text/plain;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+    if (!['GET','HEAD'].includes(request.method)) return new Response(null, {status:405,headers:{...headers,Allow:'GET, HEAD'}});
+    const challenge = env.OPENAI_APPS_CHALLENGE;
+    if (typeof challenge !== 'string' || !/^[A-Za-z0-9_-]{16,256}$/.test(challenge)) return new Response(null, {status:404,headers});
+    return new Response(request.method === 'HEAD' ? null : challenge, {headers});
+  }
+  if (!paths.has(path)) return null;
   const headers = {'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
   if (!['GET','HEAD'].includes(request.method)) return new Response(null, {status:405,headers:{...headers,Allow:'GET, HEAD'}});
   const publisher = env.PUBLIC_PUBLISHER_NAME;
